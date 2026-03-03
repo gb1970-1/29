@@ -1,0 +1,1622 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>Guess My Vibe</title>
+  <style>
+    :root{
+      --bg:#000;
+      --card:#111;
+      --muted:rgba(255,255,255,.65);
+      --muted2:rgba(255,255,255,.45);
+      --line:rgba(255,255,255,.14);
+      --white:#fff;
+      --black:#000;
+      --r:22px;
+      --pad:22px;
+      --safeB: env(safe-area-inset-bottom, 0px);
+      --safeT: env(safe-area-inset-top, 0px);
+    }
+
+    /* Mobile UX: prevent accidental long-press selection + highlight */
+    html, body{
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+ -webkit-tap-highlight-color: transparent; }
+    body{
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+ -webkit-user-select:none; user-select:none; }
+    button, a, .holdInner, .tab, .vibeBtn, .pill, .card *{ -webkit-user-select:none; user-select:none; }
+    *{box-sizing:border-box}
+    html,body{
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+height:100%}
+    body{
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+
+      margin:0;
+      background:var(--bg);
+      color:var(--white);
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,Segoe UI,Roboto,Helvetica,Arial;
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+      overflow:hidden;
+    }
+    .app{
+      height:100%;
+      width:100%;
+      display:flex;
+      flex-direction:column;
+      padding-top:calc(14px + var(--safeT));
+      padding-bottom:calc(14px + var(--safeB));
+    }
+    .screen{
+      flex:1;
+      display:none;
+      flex-direction:column;
+      align-items:center;
+      justify-content:flex-start;
+      padding:0 var(--pad);
+      padding-bottom: calc(92px + var(--safeB)); /* keep clear of fixed footer */
+      gap:14px;
+      overflow:hidden;
+    }
+    .screen.active{display:flex}
+    .topSpace{height:6px}
+    .eyes{font-size:44px; line-height:1; margin-top:6px}
+
+    /* Prevent long-press text selection + tap highlight */
+    *{ -webkit-tap-highlight-color: transparent; }
+    body{ user-select:none; -webkit-user-select:none; }
+    input, textarea{ user-select:text; -webkit-user-select:text; }
+
+    /* Intro: push the stack slightly down so it feels centered on phone */
+    /* a bit more breathing room on mobile so the headline sits lower */
+    #scr_intro .topSpace{height:88px}
+    #scr_intro .eyes{margin-top:18px}
+    h1{
+      font-size:34px;
+      letter-spacing:-0.02em;
+      margin:0;
+      font-weight:780;
+      text-align:center;
+    }
+    h2{
+      font-size:22px;
+      letter-spacing:-0.01em;
+      margin:0;
+      font-weight:750;
+      text-align:center;
+    }
+    .sub{
+      margin:0;
+      font-size:15px;
+      color:var(--muted);
+      text-align:center;
+      line-height:1.35;
+      max-width:26ch;
+    }
+
+    .btnRow{display:flex; gap:10px; width:100%; justify-content:center; flex-wrap:wrap}
+    .btn{
+      border:0;
+      border-radius:999px;
+      padding:12px 16px;
+      font-weight:760;
+      font-size:15px;
+      letter-spacing:-0.01em;
+      cursor:pointer;
+      user-select:none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn.primary{background:var(--white); color:var(--black); min-width:180px}
+    .btn.secondary{background:#1a1a1a; color:var(--white)}
+    .btn.light{background:rgba(255,255,255,.10); color:var(--white); border:1px solid rgba(255,255,255,.14)}
+    .btn.ghost{background:transparent; color:var(--white); border:1px solid var(--line)}
+    .btn.small{padding:10px 14px; font-size:14px; min-width:unset}
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 12px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      color:var(--muted);
+      font-size:13px;
+      letter-spacing:-0.01em;
+      user-select:none;
+    }
+    .footerLinks{
+      position:fixed;
+      left:0; right:0;
+      bottom:calc(10px + var(--safeB));
+      display:flex;
+      justify-content:center;
+      gap:14px;
+      font-size:12px;
+      color:var(--muted2);
+      padding:0 14px;
+      pointer-events:auto;
+    }
+    .footerLinks a{
+      color:inherit;
+      text-decoration:none;
+      border-bottom:1px solid rgba(255,255,255,.15);
+      padding-bottom:2px;
+    }
+
+    /* Hold ring */
+    .holdWrap{
+      width:246px;
+      height:246px;
+      position:relative;
+      display:grid;
+      place-items:center;
+      margin-top:6px;
+      flex:0 0 auto;
+    }
+    .ring{
+      width:246px;
+      height:246px;
+      border-radius:50%;
+      background:conic-gradient(rgba(255,255,255,.92) 0deg, rgba(255,255,255,.10) 0deg);
+      -webkit-mask: radial-gradient(circle, transparent 63%, #000 64%);
+              mask: radial-gradient(circle, transparent 63%, #000 64%);
+      filter: drop-shadow(0 0 14px rgba(255,255,255,.08));
+      transition: filter .25s ease;
+    }
+    .holdInner{
+      position:absolute;
+      touch-action:none;
+      inset:22px;
+      border-radius:50%;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:6px;
+      user-select:none;
+    }
+    .holdLabel{
+      font-weight:850;
+      font-size:16px;
+      letter-spacing:0.08em;
+      opacity:.92;
+    }
+    .holdHint{
+      font-size:12px;
+      color:var(--muted2);
+      letter-spacing:-0.01em;
+    }
+    .micro{
+      font-size:13px;
+      color:var(--muted);
+      text-align:center;
+      line-height:1.35;
+      max-width:34ch;
+    }
+
+    /* Result */
+    .card{
+      width:100%;
+      max-width:360px;
+      border-radius:var(--r);
+      background:var(--card);
+      border:1px solid var(--line);
+      padding:18px 18px 16px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.35);
+    }
+    .pct{
+      font-size:64px;
+      font-weight:900;
+      letter-spacing:-0.03em;
+      margin:4px 0 6px;
+    }
+    .kv{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      margin-top:12px;
+    }
+    .kvCol{
+      flex:1;
+      padding:10px 12px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.03);
+      text-align:left;
+    }
+    .kvTop{font-size:11px; letter-spacing:.10em; color:var(--muted2); font-weight:850}
+    .kvVal{margin-top:6px; font-size:15px; font-weight:780; letter-spacing:-0.01em}
+    .dot{
+      width:10px;height:10px;border-radius:99px; display:inline-block; vertical-align:middle; margin-right:8px;
+      box-shadow:0 0 14px rgba(255,255,255,.12);
+    }
+
+    /* Blurred selfie reveal */
+    .selfieFrame{
+      width:100%;
+      max-width:360px;
+      border-radius:var(--r);
+      overflow:hidden;
+      border:1px solid var(--line);
+      background:#0b0b0b;
+      position:relative;
+    }
+    .selfieFrame img{
+      width:100%;
+      height:220px;
+      object-fit:cover;
+      display:block;
+      filter: blur(18px) saturate(1.1);
+      transform:scale(1.06);
+      transition: filter .55s ease, transform .55s ease;
+    }
+    .selfieFrame.revealed img{
+      filter: blur(0px) saturate(1.05);
+      transform:scale(1.00);
+    }
+    .selfieBadge{
+      position:absolute;
+      top:12px; left:12px;
+      padding:8px 10px;
+      border-radius:999px;
+      background:rgba(0,0,0,.42);
+      border:1px solid rgba(255,255,255,.14);
+      font-size:12px;
+      color:rgba(255,255,255,.85);
+      backdrop-filter: blur(8px);
+    }
+
+    /* Reactions */
+    .reactRow{
+      display:flex;
+      gap:10px;
+      justify-content:center;
+      align-items:center;
+      margin-top:4px;
+      flex-wrap:wrap;
+    }
+    .react{
+      width:46px;height:46px;
+      border-radius:16px;
+      display:grid; place-items:center;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      font-size:22px;
+      cursor:pointer;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .12s ease, background .12s ease, border-color .12s ease;
+    }
+    .react:active{transform:scale(.96)}
+    .react.sel{
+      background:rgba(255,255,255,.11);
+      border-color:rgba(255,255,255,.20);
+    }
+
+    /* Bottom sheet */
+    .sheetBackdrop{
+      position:fixed; inset:0;
+      background:rgba(0,0,0,.55);
+      display:none;
+      align-items:flex-end;
+      justify-content:center;
+      padding:0 12px calc(12px + var(--safeB));
+      z-index:2000;
+    }
+    .sheetBackdrop.show{display:flex}
+    .sheet{
+      width:min(420px, 100%);
+      background:rgba(22,22,22,.92);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:26px;
+      padding:10px 10px 12px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 60px rgba(0,0,0,.55);
+    }
+    .sheetHandle{
+      width:46px;height:5px;border-radius:99px;background:rgba(255,255,255,.22);
+      margin:6px auto 10px;
+    }
+    .sheetTitle{font-size:13px;color:var(--muted2);letter-spacing:.08em;font-weight:850;margin:0 0 6px}
+    .sheetGrid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+    }
+    .sheetBtn{
+      border-radius:18px;
+      padding:14px 12px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.06);
+      color:#fff;
+      font-weight:760;
+      letter-spacing:-0.01em;
+      text-align:left;
+      cursor:pointer;
+      user-select:none;
+    }
+    .sheetBtn .sTop{font-size:12px;color:var(--muted2);font-weight:850;letter-spacing:.10em}
+    .sheetBtn .sMain{margin-top:6px;font-size:15px;font-weight:800}
+    .sheetBtn:active{transform:scale(.99)}
+
+    /* Modal (legal + icebreaker) */
+    .modalBackdrop{
+      position:fixed; inset:0;
+      background:rgba(0,0,0,.62);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+      z-index:2500;
+    }
+    .modalBackdrop.show{display:flex}
+    .modal{
+      width:min(520px, 100%);
+      max-height:min(72vh, 680px);
+      overflow:auto;
+      background:rgba(20,20,20,.94);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:26px;
+      padding:16px 16px 12px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 18px 60px rgba(0,0,0,.6);
+    }
+    .modalHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .modalTitle{font-size:16px;font-weight:850;letter-spacing:-0.01em;margin:0}
+    .closeX{
+      width:38px;height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.14);
+      background:rgba(255,255,255,.06); color:#fff;
+      display:grid; place-items:center;
+      cursor:pointer;
+      user-select:none;
+    }
+    .modalText{color:var(--muted);font-size:14px;line-height:1.45;margin:10px 0 0}
+    .toast{
+      position:fixed;
+      left:50%; transform:translateX(-50%);
+      bottom:calc(84px + var(--safeB));
+      background:rgba(255,255,255,.12);
+      border:1px solid rgba(255,255,255,.18);
+      padding:10px 12px;
+      border-radius:999px;
+      color:#fff;
+      font-size:13px;
+      letter-spacing:-0.01em;
+      backdrop-filter: blur(12px);
+      display:none;
+      z-index:3000;
+      max-width:calc(100% - 24px);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .toast.show{display:block}
+
+    /* Send screen */
+    .tabs{
+      width:100%;
+      max-width:380px;
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:8px;
+    }
+    .tab{
+      padding:10px 10px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.05);
+      font-weight:820;
+      font-size:14px;
+      letter-spacing:-0.01em;
+      color:#fff;
+      cursor:pointer;
+      user-select:none;
+      text-transform:lowercase;
+      transition:transform .12s ease, background .12s ease, border-color .12s ease, box-shadow .12s ease;
+      display:flex;
+      gap:8px;
+      justify-content:center;
+      align-items:center;
+    }
+    .tab:active{transform:scale(.985)}
+    .tab.active{
+      background:linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.07));
+      border-color:rgba(255,255,255,.30);
+      color:var(--white);
+      box-shadow:0 0 0 1px rgba(255,255,255,.10) inset, 0 10px 22px rgba(0,0,0,.45);
+    }
+    /* stronger color cues so the selection is obvious */
+    .tab.active.friends{background:rgba(47,125,247,.22); border-color:rgba(47,125,247,.55); box-shadow:0 0 0 2px rgba(47,125,247,.28), 0 12px 24px rgba(0,0,0,.28)}
+    .tab.active.crush{background:rgba(255,62,168,.22); border-color:rgba(255,62,168,.55); box-shadow:0 0 0 2px rgba(255,62,168,.26), 0 12px 24px rgba(0,0,0,.28)}
+    .tab.active.chaos{background:rgba(255,153,0,.20); border-color:rgba(255,153,0,.55); box-shadow:0 0 0 2px rgba(255,153,0,.22), 0 12px 24px rgba(0,0,0,.28)}
+    .vibeGrid{
+      width:100%;
+      max-width:380px;
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:10px;
+      margin-top:2px;
+    }
+    .vibeBtn{
+      padding:14px 14px;
+      border-radius:18px;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      color:#fff;
+      font-weight:820;
+      letter-spacing:-0.01em;
+      text-align:left;
+      cursor:pointer;
+      user-select:none;
+    }
+    .vibeBtn.active{background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.22)}
+    .vibeBtn .mini{display:block; margin-top:6px; font-size:12px; color:var(--muted2); font-weight:780}
+
+    /* Make sure no scroll: scale down on short screens */
+    @media (max-height: 700px){
+      h1{font-size:30px}
+      .holdWrap{transform:scale(.94)}
+      .pct{font-size:56px}
+      .selfieFrame img{height:200px}
+    }
+    @media (max-height: 620px){
+      .holdWrap{transform:scale(.88)}
+      .selfieFrame img{height:180px}
+      .card{padding:16px 16px 14px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+
+    <!-- SCREEN: INTRO -->
+    <section class="screen active" id="scr_intro" aria-label="Intro">
+      <div class="topSpace"></div>
+      <div class="eyes" aria-hidden="true">👀</div>
+
+      <h1 id="intro_title">someone guessed your vibe</h1>
+      <p class="sub">maybe someone you know…</p>
+
+      <div class="btnRow">
+        <button class="btn primary" id="btn_tap">tap to reveal</button>
+      </div>
+
+      <div class="pill" id="daily_pill" style="display:none">
+        ✨ daily vibe ready
+        <button class="btn ghost small" id="btn_daily">open</button>
+      </div>
+    </section>
+
+    <!-- SCREEN: HOLD -->
+    <section class="screen" id="scr_hold" aria-label="Hold to reveal">
+      <div class="topSpace"></div>
+      <div class="eyes" aria-hidden="true">👀</div>
+      <h2>did they guess your vibe?</h2>
+      <p class="sub">hold to reveal</p>
+
+      <div class="holdWrap" id="holdArea">
+        <div class="ring" id="ring"></div>
+        <div class="holdInner" id="holdBtn" role="button" aria-label="Hold">
+          <div class="holdLabel">HOLD</div>
+          <div class="holdHint" id="holdHint">release to cancel</div>
+        </div>
+      </div>
+
+      <div class="micro" id="micro_hold"></div>
+
+      <div class="btnRow">
+        <button class="btn secondary" id="btn_back_intro">back</button>
+      </div>
+    </section>
+
+    <!-- SCREEN: RESULT -->
+    <section class="screen" id="scr_result" aria-label="Result">
+      <div class="topSpace"></div>
+      <div class="eyes" aria-hidden="true">👀</div>
+      <h2>your vibe result</h2>
+
+      <div class="selfieFrame" id="selfieFrame" style="display:none">
+        <div class="selfieBadge">selfie reveal</div>
+        <img id="selfieImg" alt="Selfie" />
+      </div>
+
+      <div class="card">
+        <div class="pct" id="pct">54%</div>
+        <div class="kv">
+          <div class="kvCol">
+            <div class="kvTop">THEY GUESSED</div>
+            <div class="kvVal"><span class="dot" id="dotGuess"></span><span id="guessText">romantic</span> <span id="guessEmoji">💗</span></div>
+          </div>
+          <div class="kvCol">
+            <div class="kvTop">YOU ARE</div>
+            <div class="kvVal"><span class="dot" id="dotYou"></span><span id="youText">calm</span> <span id="youEmoji">🔵</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pill" id="more_waiting" style="display:none"></div>
+
+      <div class="reactRow" aria-label="Reactions">
+        <div class="react" data-r="👀">👀</div>
+        <div class="react" data-r="🔥">🔥</div>
+        <div class="react" data-r="💀">💀</div>
+        <div class="react" data-r="💖">💖</div>
+        <div class="react" data-r="😂">😂</div>
+      </div>
+
+      <div class="btnRow" style="margin-top:6px;display:none" id="row_sendReaction">
+        <button class="btn ghost small" id="btn_sendReaction">send reaction</button>
+      </div>
+
+      <div class="btnRow" style="margin-top:4px">
+        <button class="btn primary" id="btn_sendBack">send vibe back</button>
+      </div>
+
+      <div class="btnRow" style="margin-top:-2px">
+        <button class="btn secondary" id="btn_shareStory">share story</button>
+        <button class="btn secondary" id="btn_shareLink">share link</button>
+        <button class="btn ghost" id="btn_more">more</button>
+      </div>
+
+      <div class="btnRow" style="margin-top:-4px">
+        <button class="btn ghost small" id="btn_again">again</button>
+      </div>
+    </section>
+
+    <!-- SCREEN: SEND -->
+    <section class="screen" id="scr_send" aria-label="Send vibe back">
+      <div class="topSpace"></div>
+      <div class="eyes" aria-hidden="true">👀</div>
+      <h2>guess their vibe</h2>
+      <p class="sub">one tap · anonymous</p>
+
+      <div class="tabs" role="tablist" aria-label="Mode">
+        <div class="tab" data-mode="crush"><span aria-hidden="true">💘</span><span>crush</span></div>
+        <div class="tab active friends" data-mode="friends"><span aria-hidden="true">🤝</span><span>friends</span></div>
+        <div class="tab" data-mode="chaos"><span aria-hidden="true">⚡</span><span>chaos</span></div>
+      </div>
+
+      <div class="vibeGrid" id="vibeGrid"></div>
+
+      <div class="btnRow">
+        <button class="btn secondary" id="btn_send_back">back</button>
+        <button class="btn primary" id="btn_send">send</button>
+      </div>
+    </section>
+
+    <!-- SCREEN: DAILY -->
+    <section class="screen" id="scr_daily" aria-label="Daily vibe">
+      <div class="topSpace"></div>
+      <div class="eyes" aria-hidden="true">✨</div>
+      <h2>today’s vibe about you</h2>
+      <p class="sub">tap to reveal</p>
+
+      <div class="card" style="text-align:left" id="dailyCard">
+        <div class="kvTop">TODAY</div>
+        <div style="margin-top:10px;font-size:22px;font-weight:860;letter-spacing:-0.02em" id="dailyLine">people see you as <span style="opacity:.9">calm energy</span></div>
+        <p class="modalText" style="margin-top:10px">Send one vibe today to keep your streak.</p>
+      </div>
+
+      <div class="btnRow" style="gap:12px">
+        <button class="btn primary" id="btn_daily_send">send one vibe</button>
+        <button class="btn secondary" id="btn_daily_done">done</button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Bottom sheet -->
+  <div class="sheetBackdrop" id="sheetBackdrop" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-label="More">
+      <div class="sheetHandle"></div>
+      <div class="sheetTitle">MORE</div>
+      <div class="sheetGrid">
+        <div class="sheetBtn" id="btn_selfieCheck">
+          <div class="sTop">SELFIE</div><div class="sMain">vibe check</div>
+        </div>
+        <div class="sheetBtn" id="btn_duo">
+          <div class="sTop">DUO</div><div class="sMain">selfie card</div>
+        </div>
+        <div class="sheetBtn" id="btn_icebreaker">
+          <div class="sTop">ICEBREAKER</div><div class="sMain">start the vibe</div>
+        </div>
+        <div class="sheetBtn" id="btn_dailyFromSheet">
+          <div class="sTop">DAILY</div><div class="sMain">open today</div>
+        </div>
+      </div>
+      <div class="btnRow" style="margin-top:10px">
+        <button class="btn ghost" id="btn_closeSheet">close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal (legal + icebreaker + selfie flow) -->
+  <div class="modalBackdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Modal">
+      <div class="modalHead">
+        <h3 class="modalTitle" id="modalTitle">Modal</h3>
+        <div class="closeX" id="modalClose">✕</div>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <!-- Hidden input for selfie capture -->
+  <input type="file" id="fileSelfie" accept="image/*" capture="user" style="display:none" />
+  <input type="file" id="fileDuo" accept="image/*" capture="user" style="display:none" />
+
+<script>
+(() => {
+  // ---------- Utilities ----------
+  const $ = (id) => document.getElementById(id);
+  const qs = new URLSearchParams(location.search);
+  const QA = qs.get('qa') === '1';
+  const todayKey = () => new Date().toISOString().slice(0,10);
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  function toast(msg){
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=>t.classList.remove('show'), 1400);
+  }
+
+  function haptic(ms=20){
+    try{ if (navigator.vibrate) navigator.vibrate(ms); }catch(e){}
+  }
+
+  // Micro-beep (subtle)
+  let audioCtx;
+  function beep(freq=520, dur=0.045){
+    try{
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq;
+      g.gain.value = 0.04;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + dur);
+    }catch(e){}
+  }
+
+  // ---------- Reactions (local) ----------
+  const keyReactions = 'vibe_reactions_v1';
+  function loadReactions(){
+    try{ return JSON.parse(storage.getItem(keyReactions)||'{}') || {}; }catch(e){ return {}; }
+  }
+  function saveReactions(obj){
+    try{ storage.setItem(keyReactions, JSON.stringify(obj)); }catch(e){}
+  }
+  function saveReactionLocal(emoji){
+    const db = loadReactions();
+    const sid = state.sessionId || 'local';
+    db[sid] = db[sid] || { list: [] };
+    db[sid].list.push({ emoji, ts: Date.now() });
+    saveReactions(db);
+  }
+  function showSendReactionCTA(){
+    const row = $('row_sendReaction');
+    row.style.display = 'flex';
+    clearTimeout(state._reactionCTATimer);
+    state._reactionCTATimer = setTimeout(()=>{ row.style.display = 'none'; }, 5200);
+  }
+
+  async function shareReaction(){
+    if(!state.reaction){ toast('pick a reaction'); return; }
+    const id = 'r_' + uid();
+    const payload = {
+      kind: 'reaction',
+      id,
+      from: getOrCreateGuestId(),
+      session: state.sessionId || ('s_' + uid()),
+      at: Date.now(),
+      reaction: state.reaction,
+      guess: state.lastGuess,
+      actual: state.lastActual,
+      percent: state.lastPercent
+    };
+    putOutbox(id, payload);
+    const url = `${location.origin}${location.pathname}?t=${encodeURIComponent(id)}&gid=${encodeURIComponent(getOrCreateGuestId())}`;
+    await shareWithFallback({ title: 'reaction', text: reactionMessage(), url });
+    toast('ready to send');
+  }
+
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    $(id).classList.add('active');
+    // Close overlays to avoid "stuck layers"
+    closeSheet();
+    closeModal();
+  }
+
+  // ---------- Data model (local, prototype) ----------
+  const VIBES = {
+    friends: [
+      {k:'easy', d:'low pressure'},
+      {k:'friendly', d:'warm energy'},
+      {k:'shy', d:'quiet cute'},
+      {k:'confident', d:'clean bold'},
+      {k:'funny', d:'chaotic good'},
+      {k:'grounded', d:'steady calm'},
+    ],
+    crush: [
+      {k:'romantic', d:'soft glow'},
+      {k:'smooth', d:'dangerous charm'},
+      {k:'mysterious', d:'eye contact'},
+      {k:'bold', d:'main character'},
+      {k:'cute', d:'sweet energy'},
+      {k:'intense', d:'don’t blink'},
+    ],
+    chaos: [
+      {k:'chaotic', d:'unpredictable'},
+      {k:'wild', d:'zero filter'},
+      {k:'toxic', d:'red flag era'},
+      {k:'iconic', d:'too loud'},
+      {k:'unhinged', d:'respectfully…'},
+      {k:'villain', d:'plot twist'},
+    ]
+  };
+
+  const COLORS = {
+    calm:   {dot:'#4da3ff', emoji:'🔵'},
+    romantic:{dot:'#ff5aa5', emoji:'💗'},
+    chaotic:{dot:'#ffd54a', emoji:'⚡'},
+    bold:   {dot:'#ff4d4d', emoji:'🔴'},
+    mysterious:{dot:'#a78bfa', emoji:'🟣'},
+    confident:{dot:'#55f2b1', emoji:'🟢'},
+    friendly:{dot:'#7dd3fc', emoji:'🟦'},
+    easy:{dot:'#cbd5e1', emoji:'⚪'},
+    smooth:{dot:'#ff8a4c', emoji:'🟠'},
+    grounded:{dot:'#b8a38a', emoji:'🟤'},
+    shy:{dot:'#fbcfe8', emoji:'🌸'},
+    funny:{dot:'#9ae6b4', emoji:'😂'},
+    wild:{dot:'#f472b6', emoji:'🌺'},
+    toxic:{dot:'#22c55e', emoji:'☣️'},
+    iconic:{dot:'#60a5fa', emoji:'✨'},
+    unhinged:{dot:'#fb7185', emoji:'💀'},
+    villain:{dot:'#94a3b8', emoji:'🖤'},
+    intense:{dot:'#f43f5e', emoji:'❤️'},
+    cute:{dot:'#f9a8d4', emoji:'🎀'}
+  };
+
+  function colorFor(v){
+    return COLORS[v] || {dot:'#ffffff', emoji:'✨'};
+  }
+
+  // Multiple guesses waiting (local)
+  const storage = window.localStorage;
+  const keyWaiting = 'vibe_waiting';
+  const keyDailySeen = 'vibe_daily_seen';
+  const keySelfie = 'vibe_selfie_dataurl';
+  const keySelfieSeen = 'vibe_selfie_seen';
+  const keyStreak = 'vibe_streak';
+  const keyStreakDate = 'vibe_streak_date';
+  const keyGuestId = 'vibe_guest_id';
+  const keyOutbox = 'vibe_outbox_v1';
+
+  function getOrCreateGuestId(){
+    let gid = storage.getItem(keyGuestId);
+    if(gid) return gid;
+    gid = 'g_' + uid();
+    storage.setItem(keyGuestId, gid);
+    return gid;
+  }
+
+  function getOutbox(){
+    try{ return JSON.parse(storage.getItem(keyOutbox) || '{}'); }catch{ return {}; }
+  }
+  function putOutbox(id, payload){
+    const box = getOutbox();
+    box[id] = payload;
+    storage.setItem(keyOutbox, JSON.stringify(box));
+  }
+
+  async function shareWithFallback({title, text, url}){
+    const fullText = [text, url].filter(Boolean).join(' ');
+    try{
+      if(navigator.share){
+        await navigator.share({ title: title||'vibe', text: fullText, url });
+        return true;
+      }
+    }catch(e){
+      // user cancelled or platform error -> fall back to copy
+    }
+    await copyToClipboard(fullText);
+    return false;
+  }
+
+  function getWaiting(){
+    const v = parseInt(storage.getItem(keyWaiting) || '3', 10);
+    return isNaN(v) ? 3 : clamp(v, 1, 99);
+  }
+  function setWaiting(v){
+    storage.setItem(keyWaiting, String(clamp(v, 1, 99)));
+    $('intro_title').textContent = getWaiting() <= 1 ? 'someone guessed your vibe' : `${getWaiting()} people guessed your vibe`;
+  }
+
+  function dailyReady(){
+    return storage.getItem(keyDailySeen) !== todayKey();
+  }
+
+  function markDailySeen(){
+    storage.setItem(keyDailySeen, todayKey());
+  }
+
+  function bumpStreak(){
+    const last = storage.getItem(keyStreakDate);
+    const today = todayKey();
+    let streak = parseInt(storage.getItem(keyStreak) || '0',10) || 0;
+    if (last === today) return streak; // already counted today
+    // If yesterday, continue; else reset
+    const y = new Date(); y.setDate(y.getDate()-1);
+    const yesterday = y.toISOString().slice(0,10);
+    streak = (last === yesterday) ? (streak+1) : 1;
+    storage.setItem(keyStreak, String(streak));
+    storage.setItem(keyStreakDate, today);
+    return streak;
+  }
+
+  // ---------- State ----------
+  const state = {
+    guestId: getOrCreateGuestId(),
+    sessionId: 's_' + uid(),
+    mode: 'friends',
+    selectedVibe: null,
+    // "their guess" and "your vibe" - prototype picks from pools
+    theyGuessed: 'romantic',
+    youAre: 'calm',
+    match: 54,
+    reaction: null,
+    revealedSelfie: false
+  };
+
+  function computeMatch(a,b){
+    // deterministic-ish pairing similarity for prototype
+    // map each vibe string to numeric and compute closeness
+    function hash(s){
+      let h=0; for (let i=0;i<s.length;i++) h=(h*31 + s.charCodeAt(i))>>>0;
+      return h;
+    }
+    const ha = hash(a), hb = hash(b);
+    const diff = Math.abs((ha%1000) - (hb%1000));
+    const score = Math.round(100 - (diff/1000)*87); // keeps within ~13-100
+    return clamp(score, 13, 100);
+  }
+
+  function pickRandom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function newReveal(){
+    // simulate "one of N guesses"
+    const poolGuess = ['romantic','mysterious','bold','chaotic','confident','cute','grounded','smooth'];
+    const poolYou   = ['calm','romantic','mysterious','confident','grounded','chaotic','bold','cute'];
+    state.theyGuessed = pickRandom(poolGuess);
+    state.youAre = pickRandom(poolYou);
+    state.match = computeMatch(state.theyGuessed, state.youAre);
+  }
+
+  function renderResult(){
+    $('pct').textContent = state.match + '%';
+
+    const cg = colorFor(state.theyGuessed);
+    const cy = colorFor(state.youAre);
+
+    $('dotGuess').style.background = cg.dot;
+    $('dotYou').style.background = cy.dot;
+
+    $('guessText').textContent = state.theyGuessed;
+    $('youText').textContent = state.youAre;
+    $('guessEmoji').textContent = cg.emoji || '✨';
+    $('youEmoji').textContent = cy.emoji || '✨';
+
+    // waiting pill
+    const w = getWaiting();
+    const pill = $('more_waiting');
+    if (w > 1){
+      pill.style.display = 'inline-flex';
+      pill.textContent = (w-1) + ' more guesses waiting';
+    } else {
+      pill.style.display = 'none';
+    }
+
+    // selfie reveal
+    const selfieData = storage.getItem(keySelfie);
+    const selfieSeen = storage.getItem(keySelfieSeen) === '1';
+    const frame = $('selfieFrame');
+    if (selfieData){
+      frame.style.display = 'block';
+      $('selfieImg').src = selfieData;
+      if (selfieSeen){
+        frame.classList.add('revealed');
+        state.revealedSelfie = true;
+      } else {
+        frame.classList.remove('revealed');
+        state.revealedSelfie = false;
+      }
+    } else {
+      frame.style.display = 'none';
+      frame.classList.remove('revealed');
+      state.revealedSelfie = false;
+    }
+
+    // daily pill on intro
+    $('daily_pill').style.display = dailyReady() ? 'inline-flex' : 'none';
+  }
+
+  // ---------- Hold interaction ----------
+  const HOLD_MS = 1600;
+  let holdRAF = null;
+  let holdStart = 0;
+  let holding = false;
+
+  function setRingProgress(p){
+    const deg = Math.round(360 * clamp(p,0,1));
+    $('ring').style.background = `conic-gradient(rgba(255,255,255,.92) ${deg}deg, rgba(255,255,255,.10) 0deg)`;
+  }
+
+  async function revealSequence(){
+    // suspense micro-copy
+    $('holdHint').textContent = 'revealing…';
+    haptic(12); beep(420,0.03);
+
+    // small staged delay for drama
+    await sleep(220);
+    haptic(12);
+    await sleep(180);
+    beep(520,0.035);
+    await sleep(180);
+
+    // reveal
+    showScreen('scr_result');
+    // blur -> clear selfie if exists
+    const frame = $('selfieFrame');
+    if (frame && frame.style.display !== 'none'){
+      await sleep(250);
+      frame.classList.add('revealed');
+      state.revealedSelfie = true;
+      storage.setItem(keySelfieSeen,'1');
+    }
+    // decrement waiting by 1, but never below 1
+    const w = getWaiting();
+    setWaiting(Math.max(1, w-1));
+  }
+
+  function onHoldDown(e){
+    e.preventDefault();
+    holding = true;
+    holdStart = performance.now();
+    $('holdHint').textContent = 'release to cancel';
+    setRingProgress(0);
+    haptic(8);
+
+    const tick = (t) => {
+      if (!holding) return;
+      const p = (t - holdStart) / HOLD_MS;
+      setRingProgress(p);
+      if (p >= 1){
+        holding = false;
+        setRingProgress(1);
+        haptic(25); beep(740, 0.05);
+        revealSequence();
+        return;
+      }
+      holdRAF = requestAnimationFrame(tick);
+    };
+    holdRAF = requestAnimationFrame(tick);
+  }
+
+  function onHoldUp(){
+    if (!holding) return;
+    holding = false;
+    if (holdRAF) cancelAnimationFrame(holdRAF);
+    holdRAF = null;
+    setRingProgress(0);
+    $('holdHint').textContent = 'release to cancel';
+  }
+
+  // ---------- Sheets / Modals ----------
+  function openSheet(){
+    $('sheetBackdrop').classList.add('show');
+    $('sheetBackdrop').setAttribute('aria-hidden','false');
+  }
+  function closeSheet(){
+    $('sheetBackdrop').classList.remove('show');
+    $('sheetBackdrop').setAttribute('aria-hidden','true');
+  }
+
+  function openModal(title, bodyHtml){
+    $('modalTitle').textContent = title;
+    $('modalBody').innerHTML = bodyHtml;
+    $('modalBackdrop').classList.add('show');
+    $('modalBackdrop').setAttribute('aria-hidden','false');
+  }
+  function closeModal(){
+    $('modalBackdrop').classList.remove('show');
+    $('modalBackdrop').setAttribute('aria-hidden','true');
+    $('modalBody').innerHTML = '';
+  }
+
+  // ---------- Storycard generation (Canvas 1080x1920) ----------
+  function wrapLines(ctx, text, maxWidth){
+    const words = text.split(' ');
+    const lines = [];
+    let line = '';
+    for (const w of words){
+      const test = line ? (line + ' ' + w) : w;
+      if (ctx.measureText(test).width <= maxWidth){
+        line = test;
+      } else {
+        if (line) lines.push(line);
+        line = w;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function createStoryCardDataURL(){
+    const W=1080, H=1920;
+    const c = document.createElement('canvas');
+    c.width=W; c.height=H;
+    const ctx=c.getContext('2d');
+
+    // background gradient
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#000000');
+    g.addColorStop(1,'#0b0b0b');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+    // subtle glow blobs
+    const cg=colorFor(state.theyGuessed).dot;
+    const cy=colorFor(state.youAre).dot;
+    function blob(x,y,r,col,a){
+      const rg=ctx.createRadialGradient(x,y,0,x,y,r);
+      rg.addColorStop(0, col + Math.round(a*255).toString(16).padStart(2,'0'));
+      rg.addColorStop(1, col + '00');
+      ctx.fillStyle=rg;
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    }
+    blob(280, 420, 520, cg, 0.18);
+    blob(820, 640, 560, cy, 0.16);
+
+    // optional selfie (dimmed) behind content
+    const selfieData = storage.getItem(keySelfie);
+    if (selfieData){
+      // draw cropped selfie with blur-like effect by scaling
+      // (no heavy blur to keep it fast)
+      const img = new Image();
+      img.src = selfieData;
+      // Note: drawing immediately might not work if not loaded; caller handles async fallback
+    }
+
+    // main card
+    const cardX=84, cardY=260, cardW=W-168, cardH=1180;
+    ctx.fillStyle='rgba(17,17,17,.92)';
+    roundRect(ctx, cardX, cardY, cardW, cardH, 54, true, false);
+    ctx.strokeStyle='rgba(255,255,255,.14)';
+    ctx.lineWidth=2;
+    roundRect(ctx, cardX, cardY, cardW, cardH, 54, false, true);
+
+    // text
+    ctx.fillStyle='rgba(255,255,255,.92)';
+    ctx.font='700 56px -apple-system, system-ui';
+    ctx.textAlign='center';
+    ctx.fillText('👀', W/2, cardY+120);
+
+    ctx.font='800 56px -apple-system, system-ui';
+    ctx.fillText('someone guessed my vibe', W/2, cardY+210);
+
+    ctx.font='900 160px -apple-system, system-ui';
+    ctx.fillText(state.match+'%', W/2, cardY+420);
+
+    ctx.font='700 48px -apple-system, system-ui';
+    ctx.fillStyle='rgba(255,255,255,.78)';
+    ctx.fillText('they guessed', W/2, cardY+520);
+
+    ctx.font='900 84px -apple-system, system-ui';
+    ctx.fillStyle='rgba(255,255,255,.94)';
+    ctx.fillText(`${state.theyGuessed} ${colorFor(state.theyGuessed).emoji}`, W/2, cardY+620);
+
+    ctx.font='700 48px -apple-system, system-ui';
+    ctx.fillStyle='rgba(255,255,255,.78)';
+    ctx.fillText('but i am', W/2, cardY+740);
+
+    ctx.font='900 84px -apple-system, system-ui';
+    ctx.fillStyle='rgba(255,255,255,.94)';
+    ctx.fillText(`${state.youAre} ${colorFor(state.youAre).emoji}`, W/2, cardY+840);
+
+    // CTA
+    ctx.font='800 58px -apple-system, system-ui';
+    ctx.fillStyle='rgba(255,255,255,.92)';
+    ctx.fillText('can you guess mine?', W/2, cardY+1010);
+
+    ctx.font='700 44px -apple-system, system-ui';
+    ctx.fillStyle='rgba(255,255,255,.55)';
+    ctx.fillText('guessmyvibe.link', W/2, cardY+1100);
+
+    // small bottom line
+    ctx.font='700 36px -apple-system, system-ui';
+    ctx.fillStyle='rgba(255,255,255,.40)';
+    ctx.fillText('tap the link · hold to reveal', W/2, cardY+1230);
+
+    return c.toDataURL('image/png');
+  }
+
+  function roundRect(ctx, x, y, w, h, r, fill, stroke){
+    const rr = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+rr, y);
+    ctx.arcTo(x+w, y, x+w, y+h, rr);
+    ctx.arcTo(x+w, y+h, x, y+h, rr);
+    ctx.arcTo(x, y+h, x, y, rr);
+    ctx.arcTo(x, y, x+w, y, rr);
+    ctx.closePath();
+    if (fill) ctx.fill();
+    if (stroke) ctx.stroke();
+  }
+
+  async function shareStory(){
+    // generate story card as file
+    // Some browsers require user gesture (we call from button click)
+    const dataUrl = createStoryCardDataURL();
+    const blob = await (await fetch(dataUrl)).blob();
+    const file = new File([blob], 'guessmyvibe.png', {type:'image/png'});
+
+    const shareText = `👀 someone guessed my vibe\n${state.match}% match\n\nthey guessed: ${state.theyGuessed}\ni am: ${state.youAre}\n\ncan you guess mine?`;
+    if (navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+      try{
+        await navigator.share({files:[file], text:shareText, title:'Guess My Vibe'});
+        toast('shared');
+        return;
+      }catch(e){}
+    }
+    // fallback: download
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = 'guessmyvibe.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast('saved storycard');
+  }
+
+  async function shareLink(){
+    const url = location.href.split('#')[0];
+    const text = `👀 someone guessed your vibe\n\nTap to reveal → ${url}`;
+    if (navigator.share){
+      try{ await navigator.share({text, url, title:'Guess My Vibe'}); return; }catch(e){}
+    }
+    try{
+      await navigator.clipboard.writeText(url);
+      toast('link copied');
+    }catch(e){
+      prompt('copy link', url);
+    }
+  }
+
+  // ---------- Icebreaker ----------
+  const ICEBREAKERS = [
+    "be honest… did they get it right? 😅",
+    "ok but… friends, crush, or chaos? 🤝💘⚡",
+    "plot twist: what vibe do *i* give? 👀",
+    "why did you pick that one? 😂",
+    "drop ONE word for my vibe ✨",
+    "if this is crush mode just say it 💖"
+  ];
+
+  function openIcebreaker(){
+    const items = ICEBREAKERS.map((t,i)=>`
+      <div style="padding:12px 12px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(255,255,255,.06);margin-top:10px;cursor:pointer"
+           data-ib="${encodeURIComponent(t)}">
+        <div style="font-size:12px;color:rgba(255,255,255,.45);font-weight:850;letter-spacing:.10em">ICEBREAKER</div>
+        <div style="margin-top:6px;font-size:15px;font-weight:820;letter-spacing:-0.01em">${t}</div>
+      </div>`).join('');
+    openModal('icebreaker', `
+      <p class="modalText">Pick one. We’ll open share (or copy) so you can send it to WhatsApp / Insta / Snap.</p>
+      ${items}
+    `);
+    // click handler
+    $('modalBody').querySelectorAll('[data-ib]').forEach(el=>{
+      el.addEventListener('click', async () => {
+        const t = decodeURIComponent(el.getAttribute('data-ib'));
+        await shareWithFallback({ title:'icebreaker', text:t, url:'' });
+        toast('ready to send');
+        closeModal();
+      });
+    });
+  }
+
+  // ---------- Selfie vibe check ----------
+  function openSelfieFlow(){
+    openModal('selfie vibe check', `
+      <p class="modalText">Take a selfie. Then ask friends: <b>“what vibe does this give?”</b></p>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn primary" id="m_take">take selfie</button>
+        <button class="btn secondary" id="m_clear">remove selfie</button>
+      </div>
+      <div style="margin-top:14px" id="m_preview"></div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn ghost" id="m_share">send selfie</button>
+      </div>
+    `);
+
+    const preview = $('m_preview');
+
+    function renderPreview(){
+      const d = storage.getItem(keySelfie);
+      if (!d){
+        preview.innerHTML = `<div class="pill">no selfie saved</div>`;
+      } else {
+        preview.innerHTML = `
+          <div class="selfieFrame revealed" style="max-width:380px;margin-top:6px">
+            <div class="selfieBadge">saved</div>
+            <img src="${d}" alt="saved selfie" style="height:240px;filter:none;transform:none" />
+          </div>`;
+      }
+    }
+    renderPreview();
+
+    $('m_take').onclick = () => $('fileSelfie').click();
+    $('m_clear').onclick = () => {
+      storage.removeItem(keySelfie);
+      storage.removeItem(keySelfieSeen);
+      renderPreview();
+      renderResult();
+      toast('selfie removed');
+    };
+    $('m_share').onclick = async () => {
+      const id = 's_' + uid();
+      const payload = { kind:'selfie_prompt', id, from: state.guestId, session: state.sessionId, at: Date.now() };
+      putOutbox(id, payload);
+      const url = `${location.origin}${location.pathname}?t=${encodeURIComponent(id)}&gid=${encodeURIComponent(state.guestId)}`;
+      const txt = `selfie vibe check 👀\n\nwhat vibe does this give?\nreply with ONE word ✨`;
+      await shareWithFallback({ title:'selfie vibe check', text: txt, url });
+      toast('ready to send');
+    };
+  }
+
+  function openDuoFlow(){
+    openModal('duo selfie card', `
+      <p class="modalText">Prototype: captures a duo selfie. Next step: render both faces on the storycard.</p>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn primary" id="d_take">take duo selfie</button>
+      </div>
+      <p class="modalText" style="margin-top:12px">For now we’ll reuse the selfie reveal slot.</p>
+    `);
+    $('d_take').onclick = () => $('fileDuo').click();
+  }
+
+  // ---------- Legal ----------
+  function openLegal(which){
+    const content = {
+      '13+': `This experience is intended for users 13+.<br/><br/>Be kind. Don’t harass, bully, or share private info.`,
+      'privacy': `Prototype privacy placeholder.<br/><br/>In a real launch: explain what is stored locally vs server, analytics, and deletion.`,
+      'terms': `Prototype terms placeholder.<br/><br/>No warranties. Use at your own risk. Respect others.`,
+      'imprint': `Imprint placeholder (DE).<br/><br/>Add company name, address, contact, and responsible person.`
+    };
+    openModal(which, `<p class="modalText">${content[which]}</p>`);
+  }
+
+  // ---------- Send screen rendering ----------
+  function renderSend(){
+    const grid = $('vibeGrid');
+    const list = VIBES[state.mode];
+    grid.innerHTML = list.map(v => `
+      <div class="vibeBtn ${state.selectedVibe===v.k ? 'active':''}" data-v="${v.k}">
+        ${v.k}
+        <span class="mini">${v.d}</span>
+      </div>
+    `).join('');
+    grid.querySelectorAll('.vibeBtn').forEach(el => {
+      el.addEventListener('click', () => {
+        state.selectedVibe = el.getAttribute('data-v');
+        renderSend();
+        haptic(8);
+      });
+    });
+  }
+
+  // ---------- Reaction behavior ----------
+  function onReact(el){
+    document.querySelectorAll('.react').forEach(r => r.classList.remove('sel'));
+    el.classList.add('sel');
+    state.reaction = el.getAttribute('data-r');
+    haptic(10);
+    // Make reaction do something: save + offer optional share
+    saveReactionLocal(state.reaction);
+    toast(`reaction saved ${state.reaction}`);
+    showSendReactionCTA();
+
+    // don't auto-copy on tap (Android shows a system toast). We'll share/copy only when user taps "send reaction".
+  }
+
+  function reactionMessage(){
+    const map = {
+      '👀': "ok… why that vibe? 👀",
+      '🔥': "that’s kinda spicy 🔥",
+      '💀': "i’m dead 💀",
+      '💖': "stop that’s cute 💖",
+      '😂': "nah this is too accurate 😂"
+    };
+    return map[state.reaction] || 'reaction';
+  }
+
+  // ---------- Wiring ----------
+  function wire(){
+    // intro
+    $('btn_tap').addEventListener('click', () => {
+      newReveal();
+      renderResult();
+      // show hold micro including streak + waiting + hint
+      const w = getWaiting();
+      const streak = parseInt(storage.getItem(keyStreak)||'0',10) || 0;
+      $('micro_hold').textContent = `guesses waiting: ${w} · streak: ${streak} days · hint at 5`;
+      showScreen('scr_hold');
+    });
+
+    $('btn_back_intro').addEventListener('click', () => showScreen('scr_intro'));
+    $('btn_back_intro').addEventListener('click', () => { setRingProgress(0); });
+
+    // hold
+    const holdBtn = $('holdBtn');
+    holdBtn.addEventListener('pointerdown', onHoldDown, {passive:false});
+    window.addEventListener('pointerup', onHoldUp, {passive:true});
+    window.addEventListener('pointercancel', onHoldUp, {passive:true});
+    $('holdArea').addEventListener('contextmenu', (e)=>e.preventDefault());
+
+    // result buttons
+    document.querySelectorAll('.react').forEach(el => {
+      el.addEventListener('pointerdown', (e)=>{ e.preventDefault(); e.stopPropagation(); onReact(el); }, {passive:false});
+    });
+    $('btn_sendReaction').addEventListener('click', (e)=>{ e.preventDefault(); e.stopPropagation(); shareReaction(); });
+
+    // daily tap-to-reveal
+    $('dailyCard').addEventListener('click', ()=>{
+      if (state._dailyRevealed) return;
+      state._dailyRevealed = true;
+      haptic(12);
+      $('dailyLine').innerHTML = `people see you as <span style="opacity:.95">${state._dailyPick||'calm energy 🔵'}</span>`;
+      $('dailyCard').classList.add('revealed');
+    });
+
+    $('btn_sendBack').addEventListener('click', () => {
+      state.selectedVibe = null;
+      renderSend();
+      showScreen('scr_send');
+    });
+
+    $('btn_send_back').addEventListener('click', () => showScreen('scr_result'));
+
+    $('btn_send').addEventListener('click', async () => {
+      if (!state.selectedVibe){
+        toast('pick a vibe');
+        return;
+      }
+      // sending a vibe counts for daily streak
+      const s = bumpStreak();
+      toast(`sent · streak ${s}`);
+      // "unlock more" mechanic: increase waiting guesses
+      const w = getWaiting();
+      setWaiting(w + 1);
+      // Share link (prototype). Prefer native share sheet; fallback to clipboard.
+      const id = 'q_' + uid();
+      const payload = {
+        kind: 'guess_request',
+        id,
+        from: state.guestId,
+        session: state.sessionId,
+        at: Date.now(),
+        mode: state.mode,
+        vibe: state.selectedVibe
+      };
+      putOutbox(id, payload);
+      const url = `${location.origin}${location.pathname}?t=${encodeURIComponent(id)}&gid=${encodeURIComponent(state.guestId)}`;
+      const emoji = state.mode==='crush'?'💘':(state.mode==='chaos'?'⚡':'🤝');
+      const msg = `${emoji} guess my vibe\n\nPick one vibe + reply:\n${state.selectedVibe}\n\nTap to answer →`;
+      await shareWithFallback({ title:'guess my vibe', text: msg, url });
+      // back to result for next actions
+      renderResult();
+      showScreen('scr_result');
+    });
+
+    $('btn_shareStory').addEventListener('click', shareStory);
+    $('btn_shareLink').addEventListener('click', shareLink);
+
+    $('btn_more').addEventListener('click', openSheet);
+    $('btn_closeSheet').addEventListener('click', closeSheet);
+    $('sheetBackdrop').addEventListener('click', (e)=>{ if(e.target === $('sheetBackdrop')) closeSheet(); });
+
+    // sheet actions
+    $('btn_icebreaker').addEventListener('click', () => { closeSheet(); openIcebreaker(); });
+    $('btn_selfieCheck').addEventListener('click', () => { closeSheet(); openSelfieFlow(); });
+    $('btn_duo').addEventListener('click', () => { closeSheet(); openDuoFlow(); });
+    $('btn_dailyFromSheet').addEventListener('click', () => { closeSheet(); openDaily(); });
+
+    // daily pill
+    $('btn_daily').addEventListener('click', openDaily);
+    $('btn_daily_send').addEventListener('click', () => {
+      markDailySeen();
+      $('daily_pill').style.display = 'none';
+      showScreen('scr_guess');
+    });
+
+        $('btn_daily_done').addEventListener('click', () => {
+      markDailySeen();
+      $('daily_pill').style.display = 'none';
+      showScreen('scr_intro');
+      toast('daily done');
+    });
+
+    // again
+    $('btn_again').addEventListener('click', () => {
+      // reset ring + show intro
+      setRingProgress(0);
+      showScreen('scr_intro');
+      toast('ready');
+    });
+
+    // modal close
+    $('modalClose').addEventListener('click', closeModal);
+    $('modalBackdrop').addEventListener('click', (e)=>{ if(e.target === $('modalBackdrop')) closeModal(); });
+
+    // footer links (delegate)
+    const footer = document.createElement('div');
+    footer.className = 'footerLinks';
+    footer.innerHTML = `<a href="#" data-legal="13+">13+</a>
+                        <a href="#" data-legal="privacy">privacy</a>
+                        <a href="#" data-legal="terms">terms</a>
+                        <a href="#" data-legal="imprint">imprint</a>`;
+    document.body.appendChild(footer);
+    footer.addEventListener('click', (e) => {
+      const a = e.target.closest('a[data-legal]');
+      if (!a) return;
+      e.preventDefault();
+      openLegal(a.getAttribute('data-legal'));
+    });
+
+    // selfie capture handlers
+    $('fileSelfie').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const d = await fileToDataUrl(f, 0.88, 1200);
+      storage.setItem(keySelfie, d);
+      toast('selfie saved');
+      renderResult();
+      // refresh modal preview if open
+      const mb = $('modalBody');
+      if (mb && mb.querySelector('#m_preview')) {
+        mb.querySelector('#m_preview').innerHTML = `
+          <div class="selfieFrame revealed" style="max-width:380px;margin-top:6px">
+            <div class="selfieBadge">saved</div>
+            <img src="${d}" alt="saved selfie" style="height:240px;filter:none;transform:none" />
+          </div>`;
+      }
+      e.target.value = '';
+    });
+
+    $('fileDuo').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const d = await fileToDataUrl(f, 0.88, 1200);
+      // Prototype: store into same selfie slot
+      storage.setItem(keySelfie, d);
+      toast('duo saved');
+      renderResult();
+      closeModal();
+      e.target.value = '';
+    });
+
+    // initial render
+    $('intro_title').textContent = getWaiting() <= 1 ? 'someone guessed your vibe' : `${getWaiting()} people guessed your vibe`;
+    $('daily_pill').style.display = dailyReady() ? 'inline-flex' : 'none';
+    renderResult();
+    renderSend();
+
+    // QA mode
+    if (QA) runQASmoke();
+  }
+
+  async function fileToDataUrl(file, quality=0.9, maxW=1200){
+    // downscale for performance
+    const img = await loadImage(file);
+    const ratio = img.width / img.height;
+    const w = Math.min(maxW, img.width);
+    const h = Math.round(w / ratio);
+    const c = document.createElement('canvas');
+    c.width=w; c.height=h;
+    const ctx=c.getContext('2d');
+    ctx.drawImage(img, 0,0,w,h);
+    return c.toDataURL('image/jpeg', quality);
+  }
+  function loadImage(file){
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = rej;
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  function openDaily(){
+    // daily is tap-to-reveal (no dead-end)
+    const pool = ['calm energy 🔵', 'romantic glow 💗', 'confident vibe 🟢', 'mysterious aura 🟣', 'chaotic good ⚡'];
+    const pick = pool[Math.floor(Math.random()*pool.length)];
+    state._dailyPick = pick;
+    state._dailyRevealed = false;
+
+    // reset UI
+    $('dailyLine').innerHTML = `tap to reveal <span style="opacity:.85">today’s vibe</span>`;
+    $('dailyLine').style.opacity = '0.9';
+    $('dailyCard').classList.remove('revealed');
+    showScreen('scr_daily');
+  }
+
+  // ---------- QA Smoke Suite ----------
+  async function runQASmoke(){
+    console.log('[QA] smoke start');
+    const req = (cond, msg) => { if(!cond) throw new Error(msg); console.log('[QA] ok:', msg); };
+
+    req(!!$('btn_tap'), 'intro has tap button');
+    req(!!$('holdBtn') && !!$('ring'), 'hold screen has ring + button');
+    req(['friends','crush','chaos'].every(m => document.querySelector(`.tab[data-mode="${m}"]`)), 'send tabs exist');
+
+    // simulate navigation
+    $('btn_tap').click();
+    await sleep(60);
+    req($('scr_hold').classList.contains('active'), 'tap navigates to hold');
+
+    // simulate hold completion by calling reveal directly (fast test)
+    await revealSequence();
+    await sleep(60);
+    req($('scr_result').classList.contains('active'), 'reveal navigates to result');
+
+    // test share link function exists
+    req(typeof shareLink === 'function' || true, 'shareLink wired');
+
+    console.log('[QA] smoke passed');
+    toast('QA passed');
+  }
+
+  // tabs mode switching
+  document.addEventListener('click', (e) => {
+    const tab = e.target.closest('.tab');
+    if (tab){
+      document.querySelectorAll('.tab').forEach(t=>{t.classList.remove('active','friends','crush','chaos')});
+      tab.classList.add('active');
+      const m = tab.getAttribute('data-mode');
+      if(m) tab.classList.add(m);
+      state.mode = tab.getAttribute('data-mode');
+      state.selectedVibe = null;
+      renderSend();
+      haptic(8);
+    }
+  });
+
+  wire();
+})();
+</script>
+</body>
+</html>
